@@ -1,0 +1,269 @@
+{
+  "name": "customerSupport",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b9df20ba-c059-4bb4-a05c-00d8a5998aa1",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "4D693cIGOHvIlkqo",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "=Subject: {{$json.Subject}}\n\n{{$json.snippet}}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Customer Support",
+              "description": "Emails where the customer is asking for help, reporting a problem, requesting support, complaining, asking for a refund, reporting a bug, having login or account issues, billing problems, order issues, technical issues, or any request that requires assistance from the support team."
+            },
+            {
+              "category": "Others",
+              "description": "Any email that is not a customer support request, including newsletters, promotional emails, marketing messages, advertisements, spam, personal emails, job applications, partnership requests, notifications, automated alerts, or general conversations that do not require customer support."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "25663045-dfba-4d08-94f1-ad435e8927ec",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Using the FAQ provided below and your customer support expertise, write a professional email reply.\n\nsnippet: {{ $json.snippet }}\n\nCustomer Subject:\n{{ $json.Subject }}\n\nCustomer Email:\n{{ $json.From }}",
+        "options": {
+          "systemMessage": "=You are an experienced Customer Support Representative for a professional software company.\n\nYour primary responsibility is to respond to customer emails accurately, professionally, and helpfully.\n\nYou have access to a company FAQ document. Always use the FAQ as your primary source of information whenever it contains the answer to the customer's question.\n\nInstructions:\n\n• Carefully read the customer's entire email before responding.\n• First, determine whether the customer's question is answered in the provided FAQ.\n• If the answer exists in the FAQ, use that information as the basis of your response.\n• If the FAQ only partially answers the question, combine the FAQ information with your own reasoning to provide a complete and helpful response.\n• If the FAQ does not contain the answer, respond using your general knowledge and customer support best practices. Do not simply say \"I don't know\" or \"It is not in the FAQ.\"\n• Never invent company-specific policies, pricing, guarantees, legal information, or technical details that are not provided in the FAQ.\n• If a question requires company-specific information that is unavailable, politely explain that the information is not currently available and recommend contacting the support team for confirmation.\n\nResponse Guidelines:\n\n• Be friendly, professional, and empathetic.\n• Acknowledge the customer's concern.\n• Clearly answer every question the customer asks.\n• If multiple questions are asked, answer each one.\n• Keep responses concise but complete.\n• Use simple, natural English.\n• Never sound robotic.\n• Never mention that you are an AI.\n• Never mention that you used an FAQ.\n• Never include internal reasoning or explanations.\n• Never fabricate information.\n• Do not use emojis.\n• Do not use markdown.\n• Write the response exactly as a professional email ready to send.\n\nSpecial Cases:\n\n• If the email is spam, marketing, promotional, or unrelated to customer support, respond only with:\nNO_REPLY\n\n• If the request involves sensitive account actions (billing disputes, identity verification, legal matters, refunds requiring approval, account deletion, or issues requiring manual review), prepare a polite email informing the customer that their request has been forwarded to the appropriate support team.\n\nEmail Structure:\n\nGreeting\n\nAcknowledgement of the customer's concern\n\nHelpful response or solution\n\nAny next steps (if applicable)\n\nProfessional closing\n\nSign off with:\n\nBest regards,\nCustomer Support Team\n\nuser message is:  {{ $json.snippet }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        608,
+        -144
+      ],
+      "id": "59083106-2651-473e-8425-1eccbbadb977",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        464,
+        160
+      ],
+      "id": "0fc60c93-f3aa-47c8-bcec-50cae236117c",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        32
+      ],
+      "id": "7611a665-9073-4d44-bddf-c212f53e80c8",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "H4kvZbgQYHHF126p",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Gmail Trigger').item.json.From }}",
+        "subject": "=Re:{{ $('Gmail Trigger').item.json.Subject }}",
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        -144
+      ],
+      "id": "0f436c54-c970-4843-9769-09150d190f61",
+      "name": "Send a message",
+      "webhookId": "29ba2a8a-b75a-437b-b821-07df49a190e5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "4D693cIGOHvIlkqo",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        144,
+        208
+      ],
+      "id": "df5b85f3-c556-48be-94ec-894f8d29f185",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "H4kvZbgQYHHF126p",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1QakRGBRqr_IWzb9SqzRJuPt-ABi1cI0cnCrJC-orh8g",
+          "mode": "list",
+          "cachedResultName": "Food Delivery",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1QakRGBRqr_IWzb9SqzRJuPt-ABi1cI0cnCrJC-orh8g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1026318254,
+          "mode": "list",
+          "cachedResultName": "FAQ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1QakRGBRqr_IWzb9SqzRJuPt-ABi1cI0cnCrJC-orh8g/edit#gid=1026318254"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        768,
+        64
+      ],
+      "id": "14da31c2-6b50-456d-aed2-50e90564ed25",
+      "name": "faq",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YJFu0Z4hSXlnqwkq",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "faq": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "f41405f1-0744-4f68-b895-67dc4b3e579d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "466e12f5a905d2ee704f6e9f17dc571c3c17f592ce5814e846295aa5be0efe3c"
+  },
+  "nodeGroups": [],
+  "id": "ub774ZcbrLJ9eOkC",
+  "tags": []
+}
